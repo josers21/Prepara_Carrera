@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark" data-style="sport">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Prepara Carrera · Planificador Inteligente de Running (PWA)</title>
+  <meta name="description" content="PWA modular para planificar cualquier carrera (5K, 10K, 15K, Media o Maratón) según tu fecha y días disponibles por semana, con lector GPX y sincronización en la nube." />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Prepara Carrera" />
+
+  <script>
+    (function () {
+      try {
+        var savedTheme = localStorage.getItem('prepara_carrera_theme');
+        var theme = (savedTheme === 'light' || savedTheme === 'dark')
+          ? savedTheme
+          : (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+        var savedStyle = localStorage.getItem('prepara_carrera_style');
+        var visualStyle = (savedStyle === 'sport' || savedStyle === 'anime') ? savedStyle : 'sport';
+        document.documentElement.setAttribute('data-theme', theme);
+        document.documentElement.setAttribute('data-style', visualStyle);
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) {
+          var color = visualStyle === 'anime'
+            ? (theme === 'light' ? '#fffcf5' : '#03050a')
+            : (theme === 'light' ? '#ffffff' : '#090b10');
+          meta.setAttribute('content', color);
+        }
+      } catch (e) {}
+    })();
+  </script>
+
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./public/icons/icon.svg" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./public/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./public/icons/icon-192.png" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+
+  <link rel="stylesheet" href="./src/css/styles.css?v=1" />
+</head>
+<body>
+  <!-- Filtros SVG globales para estilo Anime Killua (oscuro) -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <filter id="kanmuru-glow" x="-35%" y="-35%" width="170%" height="170%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="6.5" result="blurOuter"/>
+        <feFlood flood-color="#2563eb" flood-opacity="0.95" result="blueFlood"/>
+        <feComposite in="blueFlood" in2="blurOuter" operator="in" result="blueAura"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="2.4" result="blurInner"/>
+        <feFlood flood-color="#60d5ff" flood-opacity="1" result="cyanFlood"/>
+        <feComposite in="cyanFlood" in2="blurInner" operator="in" result="cyanAura"/>
+        <feMerge>
+          <feMergeNode in="blueAura"/>
+          <feMergeNode in="cyanAura"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+
+      <filter id="spark-glow" x="-20%" y="-80%" width="140%" height="260%">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="3.2" result="blurOuter"/>
+        <feFlood flood-color="#2563eb" flood-opacity="0.95" result="blueFlood"/>
+        <feComposite in="blueFlood" in2="blurOuter" operator="in" result="blueAura"/>
+        <feGaussianBlur in="SourceAlpha" stdDeviation="1.3" result="blurInner"/>
+        <feFlood flood-color="#60d5ff" flood-opacity="1" result="cyanFlood"/>
+        <feComposite in="cyanFlood" in2="blurInner" operator="in" result="cyanAura"/>
+        <feMerge>
+          <feMergeNode in="blueAura"/>
+          <feMergeNode in="cyanAura"/>
+          <feMergeNode in="SourceGraphic"/>
+        </feMerge>
+      </filter>
+    </defs>
+  </svg>
+
+  <a href="#mainContent" class="skip-link">Saltar al contenido principal</a>
+
+  <!-- Barra superior auto-ocultable en scroll -->
+  <header id="appHeader" class="app-header">
+    <div class="theme-ribbon" aria-hidden="true"></div>
+    <div class="header-inner">
+      <div class="header-eye-flare" aria-hidden="true"></div>
+      <div class="brand-wrap">
+        <div class="brand-emblem" aria-hidden="true">
+          <svg class="emblem-sport" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/>
+          </svg>
+          <svg class="emblem-luffy" width="38" height="28" viewBox="0 0 64 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M14 25C14 13 22 6 32 6C42 6 50 13 50 25" fill="#F5B800" stroke="#14110F" stroke-width="3.5"/>
+            <path d="M15 21H49V26H15V21Z" fill="#D91E18" stroke="#14110F" stroke-width="2.5"/>
+            <ellipse cx="32" cy="27" rx="28" ry="7" fill="#F5B800" stroke="#14110F" stroke-width="3.5"/>
+          </svg>
+          <svg class="emblem-killua" width="40" height="36" viewBox="0 0 64 56" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M9 28C17 19 30 16 42 20L36 33C25 35 16 33 9 28Z" fill="#0F172A" stroke="#E2E8F0" stroke-width="2.5"/>
+            <circle cx="26" cy="26" r="4.8" fill="#60D5FF" stroke="#FFFFFF" stroke-width="1.8"/>
+            <g filter="url(#spark-glow)">
+              <polygon points="4,26 24,24.8 34,26 60,25.6 33,27.2 23,27" fill="#FFFFFF"/>
+              <polygon points="49,5 37,22 45,23 32,49 41,28 53,24 44,19" fill="#FFFFFF"/>
+            </g>
+          </svg>
+        </div>
+        <div>
+          <h1 id="brandTitle" class="brand-title">10K Valencia Ibercaja</h1>
+          <p id="brandSubtitle" class="brand-subtitle">3 días/sem · Obj. 00:52:00 (05:12/km)</p>
+        </div>
+      </div>
+
+      <div class="header-actions">
+        <div class="header-progress desktop-only">
+          <div class="header-progress-meta">
+            <div class="header-progress-label">Progreso</div>
+            <div id="progressText" class="header-progress-value mono">0 / 36 (0%)</div>
+          </div>
+          <div class="progress-track">
+            <div id="progressBar" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <span id="mobileProgressPill" class="mono accent-text mobile-only" style="font-weight: 800;">0%</span>
+
+        <button id="openSetupBtn" type="button" class="btn btn-primary btn-sm desktop-only">
+          Configurar carrera
+        </button>
+
+        <button id="installPwaBtn" type="button" class="btn btn-primary btn-sm hidden">
+          Instalar
+        </button>
+
+        <button id="styleToggleBtn" type="button" class="btn btn-sm desktop-only" aria-pressed="false" title="Alternar estilo visual Deportivo / Anime">
+          Estilo: Deportivo
+        </button>
+
+        <button id="themeToggleBtn" type="button" class="btn btn-icon" aria-label="Cambiar a tema claro" aria-pressed="false" title="Cambiar claro/oscuro">
+          <svg class="icon-sun hidden" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+          </svg>
+          <svg class="icon-moon" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/>
+          </svg>
+        </button>
+
+        <button id="exportJsonBtn" type="button" class="btn btn-sm desktop-only" title="Exportar respaldo JSON">
+          Exportar
+        </button>
+
+        <button id="importJsonBtn" type="button" class="btn btn-sm desktop-only" title="Importar respaldo JSON">
+          Importar
+        </button>
+        <input id="importJsonInput" type="file" accept=".json,application/json" class="hidden" />
+
+        <button id="authStatusBtn" type="button" class="btn btn-sm desktop-only">
+          <span id="syncDot" class="sync-dot local"></span>
+          <span id="authBtnLabel">Solo local</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="mainContent" class="main-container">
+    <!-- BARRA DE CARRERA ACTIVA Y ACCESO RÁPIDO AL BUSCADOR -->
+    <section class="race-context-bar" aria-label="Carrera configurada">
+      <div class="race-context-info">
+        <span id="raceContextMeta" class="mono accent-text" style="font-weight: 800;"></span>
+        <span id="raceDurationNote" class="muted-copy hidden"></span>
+      </div>
+      <div class="race-context-actions">
+        <button id="inlineSetupBtn" type="button" class="btn btn-sm">Buscar carrera o editar días</button>
+        <button id="inlineStyleBtn" type="button" class="btn btn-sm mobile-only">Estilo: Deportivo</button>
+      </div>
+    </section>
+
+    <!-- PROTAGONISTA HOY: PRÓXIMA SESIÓN PENDIENTE -->
+    <section id="nextSessionCard" class="hoy-session" aria-label="Entrenamiento de hoy"></section>
+
+    <div class="anime-divider" aria-hidden="true">
+      <span class="anime-divider-title">BITÁCORA · TELEMETRÍA</span>
+      <span class="sport-rule-line"></span>
+      <svg class="luffy-wave-svg" viewBox="0 0 460 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 L460 15 L460 25 L0 25 Z" fill="#1B5FA8" stroke="#14110F" stroke-width="2"/>
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 C428 11 416 14 405 17 C392 12 378 16 364 19 C348 15 332 16 318 18 C300 11 284 11 268 16 C250 10 232 15 214 19 C194 14 176 13 158 17 C138 10 120 14 102 18 C82 14 64 13 46 16 C28 11 14 14 0 17 Z" fill="#FFFFFF" stroke="#14110F" stroke-width="1.6" stroke-linejoin="round"/>
+        <circle cx="58" cy="5" r="2.2" fill="#FFFFFF" stroke="#14110F" stroke-width="1.2"/>
+        <circle cx="152" cy="4" r="2.5" fill="#FFFFFF" stroke="#14110F" stroke-width="1.2"/>
+        <circle cx="282" cy="3.5" r="2.2" fill="#FFFFFF" stroke="#14110F" stroke-width="1.2"/>
+        <circle cx="412" cy="4" r="2.4" fill="#FFFFFF" stroke="#14110F" stroke-width="1.2"/>
+      </svg>
+      <svg class="killua-crack-svg" viewBox="0 0 460 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <g filter="url(#spark-glow)">
+          <polygon points="0,12 88,11 102,4 115,18 133,10.5 234,11.5 248,3 260,19 278,10 374,11.5 390,6 402,15 460,12 400,12.5 388,9 371,13 276,12.5 258,22 246,6.5 232,13 131,12.5 113,20.5 100,7.5 85,13" fill="#FFFFFF"/>
+          <polygon points="103,6 124,0 107,8" fill="#FFFFFF"/>
+          <polygon points="256,18 282,23.5 261,16" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- DASHBOARD: PROGRESO + 4 METRICAS + GRAFICOS SVG -->
+    <section class="dashboard-section" aria-label="Resumen de entrenamiento">
+      <div class="hoy-progress-band">
+        <div class="hoy-progress-head">
+          <span id="kpiPlanLabel" class="kpi-label">Plan personalizado</span>
+          <div class="meta-row">
+            <span id="kpiSessions" class="mono muted-copy">0 / 36 sesiones</span>
+            <span id="kpiPct" class="hoy-progress-pct mono">0%</span>
+          </div>
+        </div>
+        <div class="hoy-progress-track">
+          <div id="kpiPctBar" class="hoy-progress-fill" style="width: 0%;"></div>
+        </div>
+      </div>
+
+      <div class="kpi-strip">
+        <div class="kpi-cell">
+          <span class="kpi-label">Distancia</span>
+          <div id="kpiTotalKm" class="kpi-value mono">0.0 km</div>
+          <div id="kpiAvgKm" class="kpi-sub mono">Media -- km</div>
+        </div>
+
+        <div class="kpi-cell">
+          <span class="kpi-label">Ritmo medio</span>
+          <div id="kpiAvgPace" class="kpi-value mono">--:--</div>
+          <div class="kpi-sub">Objetivo <strong id="kpiGoalPace" class="mono primary-strong">05:12/km</strong></div>
+        </div>
+
+        <div class="kpi-cell">
+          <span class="kpi-label">Pulso medio</span>
+          <div id="kpiAvgHr" class="kpi-value mono">-- lpm</div>
+          <div id="kpiAvgRpe" class="kpi-sub mono">RPE -- / 10</div>
+        </div>
+
+        <div class="kpi-cell">
+          <span class="kpi-label">Día D</span>
+          <div id="kpiGoalTime" class="kpi-value mono">00:52:00</div>
+          <div id="kpiGoalDate" class="kpi-sub">--</div>
+        </div>
+      </div>
+
+      <div class="chart-section">
+        <div class="chart-header">
+          <div>
+            <h2 class="section-heading">Ritmo vs. Pulso</h2>
+            <div class="chart-legend" style="margin-top: var(--space-1);">
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-pace);"></span>Ritmo (min/km)</span>
+              <span class="legend-item"><span class="legend-swatch" style="background: var(--chart-hr);"></span>Pulso (lpm)</span>
+            </div>
+          </div>
+          <div class="chart-tabs" id="chartFilterGroup" role="group" aria-label="Filtrar gráfico por tipo de sesión">
+            <button type="button" data-chart-filter="all" class="chart-tab-btn active" aria-pressed="true">Todas</button>
+            <button type="button" data-chart-filter="quality" class="chart-tab-btn" aria-pressed="false">Calidad</button>
+            <button type="button" data-chart-filter="long" class="chart-tab-btn" aria-pressed="false">Tirada</button>
+          </div>
+        </div>
+
+        <div id="evolutionChartWrap" class="chart-wrap">
+          <div id="chartTooltip" class="chart-tooltip hidden"></div>
+          <div id="evolutionChartContainer"></div>
+        </div>
+      </div>
+
+      <div class="chart-section">
+        <div class="chart-header">
+          <h2 class="section-heading">Volumen semanal (km)</h2>
+          <span id="weeklyVolumeSummary" class="mono muted-copy">0.0 km</span>
+        </div>
+
+        <div id="weeklyVolumeWrap" class="chart-wrap volume-chart-wrap">
+          <div id="weeklyVolumeTooltip" class="chart-tooltip hidden"></div>
+          <div id="weeklyVolumeChartContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="anime-divider" aria-hidden="true">
+      <span class="anime-divider-title">OBJETIVO Y ZONAS</span>
+      <span class="sport-rule-line"></span>
+      <svg class="luffy-wave-svg" viewBox="0 0 460 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 L460 15 L460 25 L0 25 Z" fill="#1B5FA8" stroke="#14110F" stroke-width="2"/>
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 C428 11 416 14 405 17 C392 12 378 16 364 19 C348 15 332 16 318 18 C300 11 284 11 268 16 C250 10 232 15 214 19 C194 14 176 13 158 17 C138 10 120 14 102 18 C82 14 64 13 46 16 C28 11 14 14 0 17 Z" fill="#FFFFFF" stroke="#14110F" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <svg class="killua-crack-svg" viewBox="0 0 460 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <g filter="url(#spark-glow)">
+          <polygon points="0,12 114,11 128,4 142,18 160,10.5 288,11.5 304,3 316,19 334,10 460,12 332,12.5 314,21.5 302,6.5 286,13 158,12.5 140,20.5 126,7.5 112,13" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- RESUMEN DE OBJETIVO + ZONAS CALIBRADAS -->
+    <section id="summaryGrid" class="summary-grid"></section>
+
+    <section class="section-stack">
+      <div>
+        <h2 id="zonesSectionTitle" class="section-heading">Tus 5 Zonas de Ritmo y Pulso</h2>
+        <p class="section-subheading">Calculadas automáticamente a partir de tu tiempo objetivo y tu frecuencia cardíaca máxima.</p>
+      </div>
+      <div id="zonesGrid" class="zones-grid"></div>
+    </section>
+
+    <!-- GUÍA PLEGABLE + GLOSARIO -->
+    <section class="guide-card">
+      <button type="button" id="toggleGuideBtn" class="guide-toggle-btn" aria-expanded="false" aria-controls="recoveryGuideBody">
+        <div class="brand-wrap">
+          <span class="badge-pill badge-amber guide-icon-box" aria-hidden="true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg>
+          </span>
+          <div>
+            <h2 class="section-heading">Guía de Descanso y Glosario Rápido</h2>
+            <p class="section-subheading">Cómo repartir tus días de entrenamiento y qué significa cada término del plan</p>
+          </div>
+        </div>
+        <span id="guideChevron" class="badge-pill badge-slate">Mostrar</span>
+      </button>
+
+      <div id="recoveryGuideBody" class="guide-body hidden">
+        <div class="guide-grid-2">
+          <div class="guide-box">
+            <div class="kpi-label z2-text">lpm vs. pasos/min (cadencia)</div>
+            <p class="muted-copy" style="margin-top: var(--space-1);">
+              <strong>lpm</strong> son tus pulsaciones del corazón (lo que marca Z1–Z5). <strong>pasos/min</strong> es cuántas zancadas das por minuto: alrededor de 170 pasos/min significa pasos cortos y ligeros para cuidar rodillas, manteniendo el pulso en Z2.
+            </p>
+          </div>
+          <div class="guide-box">
+            <div class="kpi-label warning-text">Umbral Noruego (Z4) y pausas</div>
+            <p class="muted-copy" style="margin-top: var(--space-1);">
+              Bloques exigentes pero controlados: debes terminar pensando que podrías hacer 1 o 2 más. La recuperación entre bloques (1–2 min) se hace caminando o a trote muy suave para bajar pulso.
+            </p>
+          </div>
+          <div class="guide-box">
+            <div class="kpi-label success-text">Progresivos de 50 m</div>
+            <p class="muted-copy" style="margin-top: var(--space-1);">
+              Aceleraciones suaves de ~10–12 s pasando de trote a ritmo vivo sin esprintar al máximo, volviendo caminando. Activan piernas sin agotarlas.
+            </p>
+          </div>
+          <div class="guide-box">
+            <div class="kpi-label">Separación y Tapering</div>
+            <p class="muted-copy" style="margin-top: var(--space-1);">
+              No juntes dos sesiones de calidad (Z3–Z4) en días seguidos ni tras pierna pesada en gimnasio. En las últimas 1–2 semanas (Tapering) recortamos volumen para llegar fresco al día de carrera.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="anime-divider" aria-hidden="true">
+      <span class="anime-divider-title">PLAN SEMANA A SEMANA</span>
+      <span class="sport-rule-line"></span>
+      <svg class="luffy-wave-svg" viewBox="0 0 460 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 L460 15 L460 25 L0 25 Z" fill="#1B5FA8" stroke="#14110F" stroke-width="2"/>
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 C428 11 416 14 405 17 C392 12 378 16 364 19 C348 15 332 16 318 18 C300 11 284 11 268 16 C250 10 232 15 214 19 C194 14 176 13 158 17 C138 10 120 14 102 18 C82 14 64 13 46 16 C28 11 14 14 0 17 Z" fill="#FFFFFF" stroke="#14110F" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <svg class="killua-crack-svg" viewBox="0 0 460 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <g filter="url(#spark-glow)">
+          <polygon points="0,12 88,11 102,4 115,18 133,10.5 234,11.5 248,3 260,19 278,10 374,11.5 390,6 402,15 460,12 400,12.5 388,9 371,13 276,12.5 258,22 246,6.5 232,13 131,12.5 113,20.5 100,7.5 85,13" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- PLAN SEMANA A SEMANA -->
+    <section style="display: flex; flex-direction: column; gap: 1rem;">
+      <div class="plan-controls">
+        <div class="plan-controls-top">
+          <div>
+            <h2 id="planSectionTitle" class="section-heading">Planificación Personalizada</h2>
+            <p class="section-subheading">Sin días fijos: registra tus entrenos con un archivo .gpx de Zepp/Garmin o manualmente.</p>
+          </div>
+
+          <div class="plan-search-wrap">
+            <div class="filter-pills" id="statusFilterGroup" role="group" aria-label="Filtrar sesiones por estado">
+              <button type="button" data-status="all" class="filter-btn active" aria-pressed="true">Todas</button>
+              <button type="button" data-status="pending" class="filter-btn" aria-pressed="false">Pendientes</button>
+              <button type="button" data-status="completed" class="filter-btn" aria-pressed="false">Completadas</button>
+            </div>
+            <input id="searchInput" type="search" placeholder="Buscar semana, bloque, km..." aria-label="Buscar semanas o sesiones" class="input" style="min-width: 13rem;" />
+          </div>
+        </div>
+
+        <div class="filter-pills filter-pills--scroll" id="phaseFilterGroup" role="group" aria-label="Filtrar por fase"></div>
+      </div>
+
+      <div id="weeksContainer" class="weeks-list"></div>
+    </section>
+
+    <div class="anime-divider" aria-hidden="true">
+      <span class="anime-divider-title">CALCULADORA DE PARCIALES</span>
+      <span class="sport-rule-line"></span>
+      <svg class="luffy-wave-svg" viewBox="0 0 460 26" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 L460 15 L460 25 L0 25 Z" fill="#1B5FA8" stroke="#14110F" stroke-width="2"/>
+        <path d="M0 17 Q32 6 64 14 Q92 20 120 12 Q152 3 184 14 Q214 21 248 11 Q282 2 314 14 Q346 21 380 12 Q414 4 442 14 C428 11 416 14 405 17 C392 12 378 16 364 19 C348 15 332 16 318 18 C300 11 284 11 268 16 C250 10 232 15 214 19 C194 14 176 13 158 17 C138 10 120 14 102 18 C82 14 64 13 46 16 C28 11 14 14 0 17 Z" fill="#FFFFFF" stroke="#14110F" stroke-width="1.6" stroke-linejoin="round"/>
+      </svg>
+      <svg class="killua-crack-svg" viewBox="0 0 460 24" preserveAspectRatio="none" xmlns="http://www.w3.org/2000/svg">
+        <g filter="url(#spark-glow)">
+          <polygon points="0,12 114,11 128,4 142,18 160,10.5 288,11.5 304,3 316,19 334,10 460,12 332,12.5 314,21.5 302,6.5 286,13 158,12.5 140,20.5 126,7.5 112,13" fill="#FFFFFF"/>
+        </g>
+      </svg>
+    </div>
+
+    <!-- CALCULADORA DINÁMICA DE PARCIALES -->
+    <section class="card section-stack">
+      <div style="border-bottom: 2px solid var(--border-hairline); padding-bottom: var(--space-4);" class="section-stack">
+        <div class="row-between">
+          <div>
+            <h2 id="calcSectionTitle" class="section-heading">Calculadora de Parciales</h2>
+            <p class="section-subheading">Simula tus tiempos de paso en estrategia progresiva en negativo o a ritmo uniforme.</p>
+          </div>
+          <div class="filter-pills" id="pacingModeGroup" role="group" aria-label="Estrategia de ritmo">
+            <button type="button" data-pacing-mode="negative" class="filter-btn active" aria-pressed="true">En Negativo</button>
+            <button type="button" data-pacing-mode="even" class="filter-btn" aria-pressed="false">Ritmo Uniforme</button>
+          </div>
+        </div>
+
+        <div class="calc-inline-controls">
+          <div class="field" style="min-width: 11rem;">
+            <label for="calcTargetInput" class="field-label">Tiempo simulado (H:MM:SS)</label>
+            <input id="calcTargetInput" type="text" class="input mono" placeholder="00:52:00" />
+          </div>
+          <div id="calcQuickButtons" class="filter-pills filter-pills--scroll" role="group" aria-label="Ajustes rápidos de tiempo objetivo"></div>
+        </div>
+      </div>
+
+      <div class="calc-summary-grid">
+        <div class="calc-summary-item calc-summary-item--primary">
+          <div class="row-between">
+            <span class="kpi-label accent-text">Ritmo Medio Global</span>
+            <span id="calcTotalTarget" class="badge-pill badge-cyan mono">00:52:00</span>
+          </div>
+          <div id="calcAvgPace" class="mono primary-strong" style="font-size: var(--text-2xl); margin-top: var(--space-1);">05:12 /km</div>
+          <div id="calcModeLabel" class="muted-copy" style="margin-top: var(--space-1);">Estrategia: Progresiva en negativo</div>
+        </div>
+
+        <div class="calc-summary-item">
+          <div class="kpi-label">Primer Tramo</div>
+          <div id="calcFirstBlock" class="mono accent-text" style="font-size: var(--text-xl); font-weight: 800; margin-top: var(--space-1);">--:-- /km</div>
+          <div id="calcFirstSplit" class="mono muted-copy" style="margin-top: var(--space-1);">Paso: --:--</div>
+        </div>
+
+        <div class="calc-summary-item">
+          <div class="kpi-label">Tramo Final</div>
+          <div id="calcLastBlock" class="mono success-text" style="font-size: var(--text-xl); font-weight: 800; margin-top: var(--space-1);">--:-- /km</div>
+          <div id="calcLastSplit" class="mono muted-copy" style="margin-top: var(--space-1);">Final: --:--</div>
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="splits-table">
+          <thead>
+            <tr>
+              <th>Punto</th>
+              <th>Ritmo Tramo</th>
+              <th class="success-text">Tiempo Acumulado</th>
+              <th>Referencia de Sensación y Pulso</th>
+            </tr>
+          </thead>
+          <tbody id="splitsTableBody" class="mono"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="app-footer">
+      <span id="footerSummary">Prepara Carrera · Planificador modular offline-first</span>
+      <div class="footer-actions">
+        <button id="footerExportBtn" type="button" class="btn btn-ghost btn-sm">Exportar JSON</button>
+        <button id="footerImportBtn" type="button" class="btn btn-ghost btn-sm">Importar JSON</button>
+        <button id="resetProgressBtn" type="button" class="btn btn-ghost btn-sm" style="color: var(--danger);">
+          Reiniciar entrenos
+        </button>
+      </div>
+    </footer>
+  </main>
+
+  <!-- Barra inferior móvil -->
+  <nav class="mobile-bottom-bar" aria-label="Acciones rápidas">
+    <button id="mobileRegisterBtn" type="button" class="mobile-bar-btn mobile-bar-btn--primary">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+      <span>Registrar</span>
+    </button>
+    <button id="mobileSetupBtn" type="button" class="mobile-bar-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <span>Carrera</span>
+    </button>
+    <button id="mobileExportBtn" type="button" class="mobile-bar-btn">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      <span>Exportar</span>
+    </button>
+    <button id="mobileAuthBtn" type="button" class="mobile-bar-btn">
+      <span style="display:inline-flex; align-items:center; gap:6px;">
+        <span id="mobileSyncDot" class="sync-dot local"></span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+      </span>
+      <span id="mobileAuthLabel">Nube</span>
+    </button>
+  </nav>
+
+  <!-- MODAL: BUSCADOR DE CARRERAS + GENERADOR DE PLAN -->
+  <div id="raceSetupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="raceSetupModalTitle">
+    <div class="modal-panel" style="max-width: 44rem;">
+      <div class="modal-sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <span class="badge-pill badge-cyan">Planificador Multi-Carrera</span>
+          <h3 id="raceSetupModalTitle" class="section-heading" style="margin-top: var(--space-1);">Configura tu carrera y disponibilidad</h3>
+          <p class="section-subheading">Elige una carrera popular o introduce una personalizada; generamos zonas y semanas al instante.</p>
+        </div>
+        <button id="closeSetupModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar configurador de carrera">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="raceSetupForm" class="modal-body">
+        <!-- Buscador de carreras populares -->
+        <div class="setup-catalog-box">
+          <div class="row-between" style="margin-bottom: var(--space-2);">
+            <span class="field-label">Buscador de carreras populares (España y Europa)</span>
+            <span id="raceResultsCount" class="mono muted-copy"></span>
+          </div>
+
+          <div class="setup-search-row">
+            <input id="raceSearchInput" type="search" placeholder="Busca por nombre o ciudad (ej. Valencia, Behobia, Madrid, Berlín...)" class="input" style="flex: 1;" />
+          </div>
+
+          <div class="filter-pills filter-pills--scroll" id="raceDistFilters" role="group" aria-label="Filtrar catálogo por distancia" style="margin-top: var(--space-2);">
+            <button type="button" data-rdist="all" class="filter-btn active" aria-pressed="true">Todas</button>
+            <button type="button" data-rdist="5" class="filter-btn" aria-pressed="false">5K</button>
+            <button type="button" data-rdist="10" class="filter-btn" aria-pressed="false">10K</button>
+            <button type="button" data-rdist="15" class="filter-btn" aria-pressed="false">15K</button>
+            <button type="button" data-rdist="21" class="filter-btn" aria-pressed="false">Media (21K)</button>
+            <button type="button" data-rdist="42" class="filter-btn" aria-pressed="false">Maratón (42K)</button>
+          </div>
+
+          <div id="raceCatalogList" class="race-catalog-list"></div>
+        </div>
+
+        <!-- Formulario personalizado -->
+        <div class="form-grid">
+          <div class="field" style="grid-column: 1 / -1;">
+            <label for="cfgRaceName" class="field-label">Nombre de la carrera</label>
+            <input id="cfgRaceName" type="text" class="input" placeholder="ej. Media Maratón de Sevilla" required />
+          </div>
+
+          <div class="field">
+            <label for="cfgDistanceKm" class="field-label">Distancia (km)</label>
+            <input id="cfgDistanceKm" type="number" step="0.1" min="2" max="60" class="input mono" required />
+            <div class="preset-chips" id="cfgDistPresets" role="group" aria-label="Distancias rápidas">
+              <button type="button" data-dist-preset="5" class="preset-chip mono">5K</button>
+              <button type="button" data-dist-preset="10" class="preset-chip mono">10K</button>
+              <button type="button" data-dist-preset="15" class="preset-chip mono">15K</button>
+              <button type="button" data-dist-preset="21.1" class="preset-chip mono">21.1K</button>
+              <button type="button" data-dist-preset="42.2" class="preset-chip mono">42.2K</button>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="cfgTargetTime" class="field-label">Tiempo objetivo (H:MM:SS) · <span id="cfgPacePreview" class="accent-text mono">05:12/km</span></label>
+            <input id="cfgTargetTime" type="text" class="input mono" placeholder="00:52:00" required />
+          </div>
+
+          <div class="field">
+            <label for="cfgRaceDate" class="field-label">Fecha de la carrera</label>
+            <input id="cfgRaceDate" type="date" class="input mono" required />
+          </div>
+
+          <div class="field">
+            <label for="cfgStartDate" class="field-label">Fecha de inicio del entrenamiento</label>
+            <input id="cfgStartDate" type="date" class="input mono" required />
+          </div>
+
+          <div class="field">
+            <label for="cfgMaxHr" class="field-label">FC máxima de tu reloj (lpm)</label>
+            <input id="cfgMaxHr" type="number" min="140" max="225" class="input mono" required />
+          </div>
+
+          <div class="field">
+            <span class="field-label">Días disponibles a la semana</span>
+            <div id="cfgDaysGroup" class="filter-pills" role="group" aria-label="Días disponibles por semana">
+              <button type="button" data-days="2" class="filter-btn mono" aria-pressed="false">2 días</button>
+              <button type="button" data-days="3" class="filter-btn mono active" aria-pressed="true">3 días</button>
+              <button type="button" data-days="4" class="filter-btn mono" aria-pressed="false">4 días</button>
+              <button type="button" data-days="5" class="filter-btn mono" aria-pressed="false">5 días</button>
+            </div>
+            <input id="cfgDaysValue" type="hidden" value="3" />
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Enfoque del plan</span>
+          <div id="cfgApproachGroup" class="auth-tabs" role="group" aria-label="Metodología de entrenamiento">
+            <button type="button" data-approach="norwegian" class="filter-btn active" aria-pressed="true">Noruego (Umbral Z4 + Base Z2)</button>
+            <button type="button" data-approach="balanced" class="filter-btn" aria-pressed="false">Equilibrado (Z3 Específico + Z2)</button>
+          </div>
+          <input id="cfgApproachValue" type="hidden" value="norwegian" />
+        </div>
+
+        <div class="modal-footer" style="padding: 0.75rem 0 0; border-top: 2px solid var(--border-hairline); background: transparent;">
+          <span class="muted-copy">Al cambiar de carrera puedes conservar o reiniciar tus registros actuales.</span>
+          <div style="display: flex; gap: 0.5rem; margin-left: auto;">
+            <button id="cancelSetupBtn" type="button" class="btn btn-sm">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Generar plan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: REGISTRAR / EDITAR ENTRENO -->
+  <div id="workoutModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="workoutModalTitle">
+    <div class="modal-panel">
+      <div class="modal-sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <span id="workoutModalZone" class="badge-pill badge-amber">Z4</span>
+          <h3 id="workoutModalTitle" class="section-heading" style="margin-top: var(--space-1);">Registrar entreno</h3>
+          <p id="workoutModalTarget" class="section-subheading"></p>
+        </div>
+        <button id="closeWorkoutModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar modal de entreno">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <form id="workoutForm" class="modal-body">
+        <div>
+          <label for="gpxFileInput" id="gpxDropzone" class="gpx-dropzone" style="display: flex; flex-direction: column; align-items: center; gap: var(--space-1);">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="accent-text" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <div class="accent-text">Importar archivo .gpx de Zepp / Garmin / Strava</div>
+            <div class="muted-copy">Haz clic o arrastra tu .gpx aquí para autorrellenar distancia, tiempo, ritmo y pulso</div>
+          </label>
+          <input id="gpxFileInput" type="file" accept=".gpx,application/gpx+xml,text/xml" class="hidden" />
+          <div id="gpxSummaryBanner" class="gpx-banner hidden"></div>
+        </div>
+
+        <div class="form-grid">
+          <div class="field">
+            <label for="wfDate" class="field-label">Fecha</label>
+            <input id="wfDate" type="date" class="input mono" required />
+          </div>
+
+          <div class="field">
+            <label for="wfDistance" class="field-label">Distancia (km)</label>
+            <input id="wfDistance" type="number" step="0.01" min="0.1" max="100" placeholder="ej. 9.45" class="input mono" required />
+          </div>
+
+          <div class="field">
+            <label for="wfDuration" class="field-label">Tiempo (MM:SS o H:MM:SS)</label>
+            <input id="wfDuration" type="text" placeholder="ej. 48:15" class="input mono" required />
+          </div>
+
+          <div class="field">
+            <label for="wfPace" class="field-label">Ritmo medio (min/km)</label>
+            <input id="wfPace" type="text" placeholder="ej. 05:10" class="input mono" />
+          </div>
+
+          <div class="field">
+            <label for="wfAvgHr" class="field-label">Pulso medio (lpm)</label>
+            <input id="wfAvgHr" type="number" min="50" max="225" placeholder="ej. 165" class="input mono" />
+          </div>
+
+          <div class="field">
+            <label for="wfMaxHr" class="field-label">Pulso máximo (lpm, opcional)</label>
+            <input id="wfMaxHr" type="number" min="50" max="230" placeholder="ej. 180" class="input mono" />
+          </div>
+        </div>
+
+        <div class="field">
+          <span class="field-label">Esfuerzo percibido · RPE (1 muy suave – 10 máximo)</span>
+          <div id="rpeSelector" class="rpe-grid"></div>
+          <input id="wfRpe" type="hidden" value="6" />
+        </div>
+
+        <div class="field">
+          <label for="wfNotes" class="field-label">Notas y sensaciones</label>
+          <textarea id="wfNotes" rows="2" placeholder="Sensaciones musculares, clima, zapatillas, pulso..." class="textarea"></textarea>
+        </div>
+
+        <div class="modal-footer" style="padding: 0.75rem 0 0; border-top: 2px solid var(--border-hairline); background: transparent;">
+          <button id="deleteWorkoutBtn" type="button" class="btn btn-danger btn-sm hidden">
+            Eliminar registro
+          </button>
+          <div style="display: flex; gap: 0.5rem; margin-left: auto;">
+            <button id="cancelWorkoutBtn" type="button" class="btn btn-sm">Cancelar</button>
+            <button type="submit" class="btn btn-primary btn-sm">Guardar entreno</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- MODAL: CUENTA Y SINCRONIZACIÓN FIREBASE -->
+  <div id="authModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-panel" style="max-width: 28rem;">
+      <div class="modal-sheet-handle" aria-hidden="true"></div>
+      <div class="modal-header">
+        <div>
+          <span class="badge-pill badge-cyan">Nube &amp; Respaldo</span>
+          <h3 id="authModalTitle" class="section-heading" style="margin-top: var(--space-1);">Sincronización con Firebase</h3>
+        </div>
+        <button id="closeAuthModalBtn" type="button" class="btn btn-ghost btn-icon" aria-label="Cerrar modal de cuenta">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div id="firebaseNotConfiguredNotice" class="notice-box notice-box--warning hidden">
+          <strong>Modo local activo:</strong> Revisa tu conexión o credenciales en <code class="mono">src/js/firebase-config.js</code>.
+        </div>
+
+        <div id="authSignedOutView" class="section-stack">
+          <button id="googleSignInBtn" type="button" class="btn" style="width: 100%;">Continuar con Google</button>
+          <div class="muted-copy" style="text-align: center;">o con correo electrónico</div>
+
+          <div class="auth-tabs" role="tablist" aria-label="Modo de autenticación">
+            <button type="button" id="authTabLogin" class="filter-btn active" aria-pressed="true">Iniciar sesión</button>
+            <button type="button" id="authTabRegister" class="filter-btn" aria-pressed="false">Crear cuenta</button>
+          </div>
+
+          <form id="emailAuthForm" class="section-stack" style="gap: var(--space-3);">
+            <div class="field">
+              <label for="authEmail" class="field-label">Correo electrónico</label>
+              <input id="authEmail" type="email" required placeholder="tu@correo.com" class="input" />
+            </div>
+            <div class="field">
+              <label for="authPassword" class="field-label">Contraseña (mín. 6 caracteres)</label>
+              <input id="authPassword" type="password" minlength="6" required placeholder="••••••••" class="input" />
+            </div>
+            <div id="authErrorMsg" class="danger-text hidden" style="font-size: var(--text-sm);"></div>
+            <button id="emailAuthSubmitBtn" type="submit" class="btn btn-primary" style="width: 100%;">Entrar</button>
+          </form>
+        </div>
+
+        <div id="authSignedInView" class="section-stack hidden">
+          <div class="notice-box notice-box--success">
+            <div class="kpi-label success-text">Sesión activa en la nube (colección race_planner)</div>
+            <div id="authUserEmail" class="mono primary-strong" style="margin-top: var(--space-1);"></div>
+            <div id="authUserUid" class="mono muted-copy" style="margin-top: var(--space-1);"></div>
+          </div>
+
+          <button id="forceSyncBtn" type="button" class="btn btn-emerald" style="width: 100%;">Subir carrera y entrenos locales ahora</button>
+          <button id="signOutBtn" type="button" class="btn btn-danger" style="width: 100%;">Cerrar sesión</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite">Progreso guardado</div>
+
+  <script type="module" src="./src/js/app.js?v=1"></script>
+</body>
+</html>

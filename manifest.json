@@ -1,0 +1,39 @@
+{
+  "name": "Prepara Carrera · Planificador de Running",
+  "short_name": "Prepara Carrera",
+  "description": "PWA modular offline-first para generar y registrar tu plan de entrenamiento para cualquier carrera (5K, 10K, 15K, Media o Maratón) con lector GPX y sincronización en la nube.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "lang": "es",
+  "categories": ["fitness", "sports", "health"],
+  "icons": [
+    {
+      "src": "./public/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./public/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "./public/icons/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "./public/icons/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}
